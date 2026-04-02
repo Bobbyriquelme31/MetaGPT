@@ -22,8 +22,8 @@ import inspect
 import json
 import mimetypes
 import os
-import platform
 import re
+import shutil
 import sys
 import time
 import traceback
@@ -56,12 +56,10 @@ def check_cmd_exists(command) -> int:
     :param command: 待检查的命令
     :return: 如果命令存在，返回0，如果不存在，返回非0
     """
-    if platform.system().lower() == "windows":
-        check_command = "where " + command
-    else:
-        check_command = "command -v " + command + ' >/dev/null 2>&1 || { echo >&2 "no mermaid"; exit 1; }'
-    result = os.system(check_command)
-    return result
+    if shutil.which(command):
+        return 0
+    sys.stderr.write("no mermaid\n")
+    return 1
 
 
 def require_python_version(req_version: Tuple) -> bool:
@@ -81,11 +79,11 @@ class OutputParser:
 
         # 遍历所有的block
         for block in blocks:
-            # 如果block不为空，则继续处理
+            # Nếu block không trống, tiếp tục xử lý
             if block.strip() != "":
                 # 将block的标题和内容分开，并分别去掉前后的空白字符
                 block_title, block_content = block.split("\n", 1)
-                # LLM可能出错，在这里做一下修正
+                # LLM có thể sai, thực hiện sửa lỗi tại đây
                 if block_title[-1] == ":":
                     block_title = block_title[:-1]
                 block_dict[block_title.strip()] = block_content.strip()
@@ -143,11 +141,11 @@ class OutputParser:
         block_dict = cls.parse_blocks(data)
         parsed_data = {}
         for block, content in block_dict.items():
-            # 尝试去除code标记
+            # Thử loại bỏ code tag
             try:
                 content = cls.parse_code(text=content)
             except Exception:
-                # 尝试解析list
+                # Thử parse list
                 try:
                     content = cls.parse_file_list(text=content)
                 except Exception:
@@ -172,7 +170,7 @@ class OutputParser:
         block_dict = cls.parse_blocks(data)
         parsed_data = {}
         for block, content in block_dict.items():
-            # 尝试去除code标记
+            # Thử loại bỏ code tag
             try:
                 content = cls.parse_code(text=content)
             except Exception:
@@ -183,7 +181,7 @@ class OutputParser:
             else:
                 typing = typing_define
             if typing == List[str] or typing == List[Tuple[str, str]] or typing == List[List[str]]:
-                # 尝试解析list
+                # Thử parse list
                 try:
                     content = cls.parse_file_list(text=content)
                 except Exception:
@@ -266,7 +264,7 @@ class CodeParser:
 
         # 遍历所有的block
         for block in blocks:
-            # 如果block不为空，则继续处理
+            # Nếu block không trống, tiếp tục xử lý
             if block.strip() == "":
                 continue
             if "\n" not in block:
@@ -1239,5 +1237,5 @@ def download_model(file_url: str, target_folder: Path) -> Path:
                     f.write(chunk)
                 logger.info(f"权重文件已下载并保存至 {file_path}")
         except requests.exceptions.HTTPError as err:
-            logger.info(f"权重文件下载过程中发生错误: {err}")
+            logger.info(f"权重文件 download quá trình phát sinh lỗi: {err}")
     return file_path
